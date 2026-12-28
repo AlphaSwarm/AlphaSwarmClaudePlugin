@@ -11,7 +11,7 @@ def _text(profile, key):
 
 
 def _workspace(context, result):
-    """Use only the selection the CLI resolves for outgoing requests."""
+    """Report a saved selection, but verify it only from outgoing headers."""
     if not isinstance(context, dict):
         result["reason"] = "The CLI did not return a workspace context."
         return
@@ -34,8 +34,11 @@ def _workspace(context, result):
         result["reason"] = "The CLI reported conflicting workspace selections."
     elif not workspace or "[removed]" in workspace:
         result["reason"] = "The CLI did not identify a selected workspace."
+    elif not header:
+        result.update(workspace=selected,
+                      reason="The CLI showed a saved workspace without an outgoing workspace header.")
     else:
-        result.update(workspace=workspace, workspace_verified=True)
+        result.update(workspace=header, workspace_verified=True)
 
 
 def _status():
@@ -86,25 +89,22 @@ def _status():
     return result, removed + count
 
 
-def _truncate(value, rows=None):
-    """Share one preview budget across a bare row list or nested pages."""
+def _truncate(value):
+    """Limit each list and count the omitted entries in the returned answer."""
     omitted = 0
 
-    def visit(item, is_rows):
-        nonlocal omitted, rows
+    def visit(item):
+        nonlocal omitted
         if isinstance(item, list):
-            limit = rows if is_rows and rows is not None else 50
-            omitted += max(0, len(item) - limit)
-            del item[limit:]
-            if is_rows and rows is not None:
-                rows -= len(item)
+            omitted += max(0, len(item) - 50)
+            del item[50:]
             for child in item:
-                visit(child, False)
+                visit(child)
         elif isinstance(item, dict):
-            for key, child in item.items():
-                visit(child, key == "rows")
+            for child in item.values():
+                visit(child)
 
-    visit(value, True)
+    visit(value)
     return omitted
 
 
@@ -120,7 +120,7 @@ def _tool(name, title, description, fields):
             result, removed = _status()
         else:
             answer, removed = cli_bridge.read(name, arguments)
-            omitted = _truncate(answer, arguments.get("rows"))
+            omitted = _truncate(answer)
             result = {"answer": answer, "truncated": omitted}
         return {
             "ok": True, "tool": name, "mode": "client",
@@ -136,7 +136,7 @@ def _tool(name, title, description, fields):
 AGENT = {"type": "string", "pattern": cli_bridge.NAME, "description": "Registered agent name."}
 DATASET = {"type": "string", "pattern": cli_bridge.NAME, "description": "Dataset ID from the catalog."}
 RUN_ID = {"type": "string", "pattern": cli_bridge.RUN_ID, "description": "ID of a recorded agent run."}
-ROWS = {"type": "integer", "minimum": 1, "maximum": 20, "description": "Number of rows to preview."}
+ROWS = {"type": "integer", "minimum": 1, "maximum": 20, "description": "Number of rows to request from the CLI."}
 
 TOOLS = [
     _tool("client_status", "CLI and workspace access",
@@ -160,7 +160,9 @@ TOOLS = [
     _tool("client_dataset", "Dataset details",
           "Look up a catalog entry by dataset ID. Returns the dataset metadata.", {"name": DATASET}),
     _tool("client_dataset_preview", "Dataset preview",
-          "Inspect a dataset by ID before using it. Returns up to 20 initial rows.",
+          "Preview a dataset by ID. Only the CLI applies the requested row limit through --rows. "
+          "The plugin keeps up to 50 entries per list and reports the total omitted in truncated. "
+          "CLI output is limited to 2 MB and the answer to 200,000 bytes.",
           {"name": DATASET, "rows": ROWS}),
     _tool("client_platform_status", "Platform health",
           "Check service availability. Returns overall health and individual service checks.", {}),

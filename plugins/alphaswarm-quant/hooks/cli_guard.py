@@ -28,6 +28,7 @@ DECLARATIONS = {"declare", "export", "local", "readonly", "typeset"}
 REDIRECTION = re.compile(r"<<-|<<<|<<|<>|<&|&>>?|>>|>&|>\||[<>]")
 ASSIGNMENT = re.compile(r"([A-Za-z_][A-Za-z_0-9]*)=(.*)", re.DOTALL)
 VARIABLE = re.compile(r"\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))")
+PARAMETER = re.compile(r"([^$=\s]+=)?\$\{([A-Za-z_]\w*):?([?=+-]).*\}", re.DOTALL)
 PROGRAMS = ("alphaswarm-cli", "alphaswarm-cli.exe")
 ARGUMENT_EDGES = re.compile(r"""(?<=['"])[\]},]|[\[{,](?=['"])""")
 
@@ -188,6 +189,7 @@ def calls(words, programs, scripts):
             programs.pop(key, None)
 
     start = None
+    alternate = False
     for i, word in enumerate(words):
         # Keep an embedded script intact, including assignments before a later
         # use of the variable. Only quote removal can leave these separators.
@@ -196,6 +198,14 @@ def calls(words, programs, scripts):
             # A quoted list of arguments can also be embedded in the text.
             scripts.append((ARGUMENT_EDGES.sub(" ", word), programs.copy()))
             continue
+        # Resolve a whole parameter expansion before splitting off an option or
+        # assignment at '='. A known program is nonempty, so only + can replace it.
+        uses_alternate = False
+        if programs and (parameter := PARAMETER.fullmatch(word)):
+            prefix, key, operator = parameter.groups()
+            if key in programs:
+                word = (prefix or "") + programs[key]
+                uses_alternate = operator == "+"
         assignment = ASSIGNMENT.fullmatch(word)
         if assignment:
             key, value = assignment.groups()
@@ -221,12 +231,13 @@ def calls(words, programs, scripts):
         ) or re.fullmatch(r"-[a-zA-Z]*malphaswarm_cli", value)
         if basename(value) in PROGRAMS or module:
             if start is not None:
-                yield words[start:i]
+                yield words[start:i], alternate
             start = i + 1
+            alternate = uses_alternate
         elif candidate and re.search(r"[ \t\r]", word):
             scripts.append((word, programs.copy()))
     if start is not None:
-        yield words[start:]
+        yield words[start:], alternate
 
 
 def reason(args):
@@ -268,8 +279,10 @@ def decision(command):
     while scripts:
         script, programs = scripts.pop()
         for words, scope in pieces(script, programs):
-            for args in calls(words, scope, scripts):
+            for args, alternate in calls(words, scope, scripts):
                 message = reason(args)
+                if alternate and not message:
+                    message = "The alternate program for alphaswarm-cli is unknown. This is not a plain read."
                 if message:
                     reasons[message] = None
     if reasons:

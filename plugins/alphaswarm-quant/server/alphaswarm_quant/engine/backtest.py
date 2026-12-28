@@ -129,7 +129,7 @@ def _signal(i, prices, strategy, params, prior, cache=None, frozen=None):
     return target if target != prior else None
 
 
-def _fills(held, target, wealth, fee):
+def _fills(held, target, wealth, fee, *, fixed_weights):
     """Fund the target after fees, leaving every omitted position untouched."""
     active = list(target)
     while active:
@@ -138,9 +138,11 @@ def _fills(held, target, wealth, fee):
         net = wealth
         # The fee is at most 1%, so the post-fee value converges in a few steps.
         for _ in range(10):
-            # Keep any intended cash. Cap spending if rounded weights exceed
-            # the budget or a very small sale was skipped.
-            budget = min(net, max(0, net-fixed)/allocation) if allocation else 0
+            # Supplied weights apply to the full post-fee value. For computed
+            # targets, reserve enough cash for frozen or skipped positions.
+            budget = net
+            if not fixed_weights and allocation:
+                budget = min(net, max(0, net-fixed)/allocation)
             amounts = {s: target[s] * budget for s in active}
             legs = {s: abs(amounts[s]-held[s]) for s in active}
             gross = fsum(legs.values())
@@ -171,6 +173,7 @@ def simulate(prices, strategy, params, cost_bps, positions=None):
     require(n >= minimum, "The signal needs a longer period to reach its first fill.",
             "too_few_observations")
     fee = cost_bps / 10000
+    fixed_weights = strategy == "rebalance" and "weights" in params
     target = dict.fromkeys(prices, 0)
     # Mark each position relative to its last fill. Unchanged prices then
     # preserve the exact invested value without a shares-to-cash round trip.
@@ -190,7 +193,7 @@ def simulate(prices, strategy, params, cost_bps, positions=None):
         if order is not None:
             target = order
             tradable = {s: w for s, w in order.items() if s not in frozen}
-            amounts, gross = _fills(held, tradable, wealth, fee)
+            amounts, gross = _fills(held, tradable, wealth, fee, fixed_weights=fixed_weights)
             trades += len(amounts)
             costs += gross * fee
             turnover += gross / wealth
@@ -199,7 +202,10 @@ def simulate(prices, strategy, params, cost_bps, positions=None):
                 held[s] = basis[s] = amount
                 fill_price[s] = float(prices[s][day])
             if amounts:
-                cash = max(0, wealth - fsum(held.values()))
+                # A sum just above one leaves a small negative cash balance.
+                cash = wealth - fsum(held.values())
+                if not fixed_weights:
+                    cash = max(0, cash)
         if positions is not None:
             positions.append(target)
         equity.append(wealth)

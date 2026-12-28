@@ -9,14 +9,25 @@ _TOKEN = re.compile(
     r"\bbearer\s+[a-z0-9._~+/=-]{20,}|(?<![a-z0-9_-])(?:[a-z0-9_-]{20,}\.){2}[a-z0-9_-]{20,}",
     re.IGNORECASE | re.ASCII,
 )
-# Treat "a secret:" followed by plain words as prose. An assignment otherwise
-# covers one quoted value or one field, including the scheme for Basic and Bearer.
+# Treat "a secret:" followed by plain words as prose. Authorization consumes
+# the entire line, including a token wrapped after the label or scheme.
+# For other labels only a leading quote delimits a quoted value.
 _LABELLED = re.compile(
-    r"""(?<!\w)(?!(?<=\ba )secret[ \t]*:[ \t]*[a-z]+[ \t]+[a-z]+\b)"""
-    r"""(?P<label>["']?(?:password|secret|token|api_key|apikey|authorization)["']?[ \t]*[:=][ \t]*)"""
-    r"""(?:(?:basic|bearer)[ \t]+)?"""
-    r'''(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;'"{}]+)''',
-    re.IGNORECASE | re.ASCII,
+    r"""
+    (?<!\w)(?!(?<=\ba[ ])secret[ \t]*:[ \t]*[a-z]+[ \t]+[a-z]+\b)
+    (?P<label>["']?(?:password|secret|token|api_key|apikey|(?P<auth>authorization))["']?[ \t]*[:=][ \t]*)
+    (?(auth)
+        (?:\r?\n[ \t]*)? (?:["']?(?:basic|bearer|token)[ \t]*\r?\n)? [^\r\n]+
+      |
+        (?:(?:basic|bearer)[ \t]+)?
+        (?:
+            (?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*') [^\s,;{}]*
+          | [^\s,;{}'"]* ['"] \S*
+          | [^\s,;{}]+
+        )
+    )
+    """,
+    re.IGNORECASE | re.ASCII | re.VERBOSE,
 )
 
 

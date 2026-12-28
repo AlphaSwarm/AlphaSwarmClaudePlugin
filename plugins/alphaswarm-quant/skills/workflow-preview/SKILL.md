@@ -9,13 +9,13 @@ Use plain reads in the same shell throughout. If the CLI is missing, a read fail
 
 1. Read `alphaswarm-cli connect status --output json` to check the saved connection. Exit 2 with “No hosted connection selected” means none is selected. Stop on any other error. The catalog reads go to the hosted API even if a connection is saved.
 2. Read `alphaswarm-cli context show --output json`. Verify the active identity privately. Require a nonempty `active_context.active_workspace_id` matching `tenancy_headers["X-AlphaSwarm-Workspace"]`. Never substitute a profile default. Stop on missing or conflicting evidence.
-3. Name the target and workspace from the reads. Give the hosted API and the exact workspace ID. Respect any permission prompt. The catalog reads incur no run cost. List the first page of up to 50 workflows.
+3. Name the target and workspace from the reads. Give the hosted API route and the exact workspace ID. If either read reports the hosted deployment address (for example, `api_url`), name it without credentials or query parameters. Otherwise say the address was not reported. Respect any permission prompt. The catalog reads incur no run cost. List the first page of up to 50 workflows.
 
 ```text
 alphaswarm-cli manage workflows list
 ```
 
-4. If the committee is missing, say it was not visible on this page and stop. This does not prove absence. Only if `committee.investment_review` appears, repeat the connection and context reads. Stop on any change. Then inspect it.
+4. If the committee is missing, say it was not visible on this page and stop. This does not prove absence. Only if `committee.investment_review` appears, repeat the connection and context reads. Stop on any change, including a change to the reported address. Then inspect it.
 
 ```text
 alphaswarm-cli manage workflows get committee.investment_review

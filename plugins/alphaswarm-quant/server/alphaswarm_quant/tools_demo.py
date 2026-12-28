@@ -1,7 +1,6 @@
 """Public tool definitions and the shared research answer format."""
 
 import math
-from decimal import Decimal
 
 from .engine import backtest, bonds, options, prices, regression, risk, stats, weights
 from .engine.data import LOCAL, check_names, dataset, require
@@ -35,9 +34,6 @@ def _display_result(name, result, args):
     rounded = _round(result)
     if name in MATH:
         rounded.update({key: value for key, value in args.items() if key not in COMMON})
-        if name == "bond_math" and "price" not in args:
-            # Round decimal halfway prices without a second binary rounding.
-            rounded["price"] = float(format(Decimal(str(result["price"])), ".10g"))
     else:
         for key in ("weights", "confidence", "cost_bps"):
             if key in args:

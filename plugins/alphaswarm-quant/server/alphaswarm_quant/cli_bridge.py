@@ -41,6 +41,17 @@ _COMMANDS = {
 _ITEM_COMMANDS = {_COMMANDS[name] for name in (
     "client_agent", "client_run", "client_dataset", "client_dataset_preview"
 )}
+# A failed read can share the exit code for permission errors. Match answer
+# diagnostics specifically so a warning about unreadable CLI settings is ignored.
+_UNREADABLE = re.compile(
+    rb"\b(?:unexpected identity|non-json|not (?:valid )?json|jsondecodeerror|"
+    rb"(?:answer|response|payload|reply) (?:could not be (?:read|parsed|decoded)|"
+    rb"(?:is|was) (?:invalid|malformed|unreadable))|"
+    rb"(?:(?:invalid|malformed|unexpected|unreadable) |"
+    rb"(?:could not|cannot|failed to|unable to) (?:read|parse|decode) (?:the )?)"
+    rb"(?:identity |server |json )?(?:answer|response|payload|reply|json))\b",
+    re.IGNORECASE,
+)
 
 
 def _setting(name):
@@ -195,6 +206,8 @@ def _failure(command, code, stdout, stderr):
         return ToolError("not_configured", "The CLI has no service address configured.")
     elif re.search(rb"\bx cannot reach ", diagnostic):
         return ToolError("unreachable", "The CLI could not reach the service.")
+    elif _UNREADABLE.search(diagnostic):
+        return ToolError("unreadable_answer", "The CLI received an unreadable answer.")
     unavailable = ("not_available_here", "This deployment does not offer that feature.")
     errors = {
         1: ("denied", "You do not have permission for this request."),
