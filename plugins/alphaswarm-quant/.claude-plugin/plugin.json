@@ -1,0 +1,14 @@
+{
+  "name": "alphaswarm-quant",
+  "version": "0.1.0",
+  "description": "Analyze synthetic samples or local prices, simulate fixed rules and read your AlphaSwarm workspace.",
+  "author": {
+    "name": "Alpha Swarm",
+    "email": "plugins@alpha-swarm.ai"
+  },
+  "homepage": "https://alpha-swarm.ai",
+  "license": "Apache-2.0",
+  "network": {
+    "hosts": []
+  }
+}
