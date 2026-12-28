@@ -1,0 +1,163 @@
+{
+  "calendar": "The sample includes all weekdays and does not follow an exchange calendar.",
+  "days": 1260,
+  "end": "2026-06-30",
+  "factors": [
+    "MKT",
+    "SIZE",
+    "VALUE"
+  ],
+  "instruments": [
+    {
+      "annual_drift": -0.02,
+      "daily_noise_volatility": 0.0035,
+      "loadings": {
+        "MKT": 0.55,
+        "SIZE": -0.6,
+        "VALUE": -0.6
+      },
+      "name": "Aurora",
+      "sector": "Energy",
+      "symbol": "SYN-AURORA"
+    },
+    {
+      "annual_drift": -0.015,
+      "daily_noise_volatility": 0.0038,
+      "loadings": {
+        "MKT": 0.63,
+        "SIZE": 0.1,
+        "VALUE": -0.1
+      },
+      "name": "Birch",
+      "sector": "Energy",
+      "symbol": "SYN-BIRCH"
+    },
+    {
+      "annual_drift": -0.01,
+      "daily_noise_volatility": 0.0041,
+      "loadings": {
+        "MKT": 0.71,
+        "SIZE": -0.5,
+        "VALUE": 0.4
+      },
+      "name": "Cove",
+      "sector": "Energy",
+      "symbol": "SYN-COVE"
+    },
+    {
+      "annual_drift": -0.005,
+      "daily_noise_volatility": 0.0044,
+      "loadings": {
+        "MKT": 0.79,
+        "SIZE": 0.2,
+        "VALUE": -0.4
+      },
+      "name": "Dune",
+      "sector": "Materials",
+      "symbol": "SYN-DUNE"
+    },
+    {
+      "annual_drift": 0.0,
+      "daily_noise_volatility": 0.0047,
+      "loadings": {
+        "MKT": 0.87,
+        "SIZE": -0.4,
+        "VALUE": 0.1
+      },
+      "name": "Ember",
+      "sector": "Materials",
+      "symbol": "SYN-EMBER"
+    },
+    {
+      "annual_drift": 0.005,
+      "daily_noise_volatility": 0.005,
+      "loadings": {
+        "MKT": 0.95,
+        "SIZE": 0.3,
+        "VALUE": 0.6
+      },
+      "name": "Frost",
+      "sector": "Materials",
+      "symbol": "SYN-FROST"
+    },
+    {
+      "annual_drift": 0.01,
+      "daily_noise_volatility": 0.0053,
+      "loadings": {
+        "MKT": 1.03,
+        "SIZE": -0.3,
+        "VALUE": -0.2
+      },
+      "name": "Glade",
+      "sector": "Technology",
+      "symbol": "SYN-GLADE"
+    },
+    {
+      "annual_drift": 0.015,
+      "daily_noise_volatility": 0.0056,
+      "loadings": {
+        "MKT": 1.11,
+        "SIZE": 0.4,
+        "VALUE": 0.3
+      },
+      "name": "Harbor",
+      "sector": "Technology",
+      "symbol": "SYN-HARBOR"
+    },
+    {
+      "annual_drift": 0.02,
+      "daily_noise_volatility": 0.0059,
+      "loadings": {
+        "MKT": 1.19,
+        "SIZE": -0.2,
+        "VALUE": -0.5
+      },
+      "name": "Iris",
+      "sector": "Technology",
+      "symbol": "SYN-IRIS"
+    },
+    {
+      "annual_drift": 0.025,
+      "daily_noise_volatility": 0.0062,
+      "loadings": {
+        "MKT": 1.27,
+        "SIZE": 0.5,
+        "VALUE": 0.0
+      },
+      "name": "Jade",
+      "sector": "Transport",
+      "symbol": "SYN-JADE"
+    },
+    {
+      "annual_drift": 0.03,
+      "daily_noise_volatility": 0.0065,
+      "loadings": {
+        "MKT": 1.35,
+        "SIZE": -0.1,
+        "VALUE": 0.5
+      },
+      "name": "Kite",
+      "sector": "Transport",
+      "symbol": "SYN-KITE"
+    },
+    {
+      "annual_drift": 0.035,
+      "daily_noise_volatility": 0.0068,
+      "loadings": {
+        "MKT": 1.43,
+        "SIZE": 0.6,
+        "VALUE": -0.3
+      },
+      "name": "Lagoon",
+      "sector": "Transport",
+      "symbol": "SYN-LAGOON"
+    }
+  ],
+  "label": "Bundled synthetic sample data",
+  "market": "SYN-MARKET",
+  "method": "All prices are fictional. Each weekday has independent normal factor shocks from a seeded polar transform. MKT is the market return above the daily risk-free rate. SIZE and VALUE are factor returns. Each instrument adds annual drift divided by 252, its three weighted factors and independent normal noise to the daily rate. Prices compound these simple returns. Rates and factors belong to the close at the end of each interval.",
+  "risk_free": "Daily simple rate in the RF column.",
+  "seed": 20261228,
+  "start": "2021-09-01",
+  "synthetic": true
+}
